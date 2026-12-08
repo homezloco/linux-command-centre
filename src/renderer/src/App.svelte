@@ -282,14 +282,16 @@
     </div>
 
     <nav aria-label="Modules" class="flex-1 min-h-0 py-2 overflow-y-auto">
-      <div class="px-1.5 pb-2">
-        <SearchField
-          value={navQuery}
-          onChange={(v) => (navQuery = v)}
-          placeholder="Search"
-          aria-label="Filter modules"
-        />
-      </div>
+      {#if !$isSidebarCollapsed}
+        <div class="px-1.5 pb-2">
+          <SearchField
+            value={navQuery}
+            onChange={(v) => (navQuery = v)}
+            placeholder="Search"
+            aria-label="Filter modules"
+          />
+        </div>
+      {/if}
 
       <ul class="space-y-4 px-1.5 select-none">
         {#if pinnedMods.length}
