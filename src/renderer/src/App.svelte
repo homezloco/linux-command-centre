@@ -8,7 +8,7 @@
            Printer, ShieldCheck, Bell, Globe, AppWindow,
            Languages, Accessibility, FileText, Camera, KeyRound, CalendarClock,
            Globe2, FolderOpen, Gauge, Layers, Timer, Home, Pin,
-           ChevronDown, ChevronRight, Radar } from 'lucide-svelte'
+           ChevronDown, ChevronRight, ChevronLeft, Radar } from 'lucide-svelte
   import BatteryPanel    from './modules/battery/BatteryPanel.svelte'
   import ThermalPanel    from './modules/thermal/ThermalPanel.svelte'
   import WifiPanel       from './modules/wifi/WifiPanel.svelte'
