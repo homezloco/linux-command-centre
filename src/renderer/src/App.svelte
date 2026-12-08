@@ -62,6 +62,7 @@
   import {
     active, collapsed, pins, recents,
     initNav, setActive, toggleCollapsed, togglePin, navCache,
+    isSidebarCollapsed, toggleSidebarCollapsed,
   } from '$stores/nav'
 
   type PanelComponent = Component<{ visible?: boolean }>
