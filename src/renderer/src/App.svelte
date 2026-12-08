@@ -266,7 +266,11 @@
 
 <div class="flex h-screen bg-background text-foreground overflow-hidden">
   <!-- Sidebar -->
-  <aside class="w-52 flex flex-col border-r border-border shrink-0" style="background: hsl(var(--sidebar-bg));">
+  <aside
+    class="flex flex-col border-r border-border shrink-0 transition-all duration-200 ease-out"
+    style="background: hsl(var(--sidebar-bg)); width: {$isSidebarCollapsed ? '64px' : '208px'};"
+    aria-label="Navigation"
+  >
     <div class="sidebar-brand drag-region flex items-center gap-2.5 pr-4 h-11 border-b border-border shrink-0">
       <Shield size={13} class="text-primary/70 no-drag shrink-0" />
       <span
