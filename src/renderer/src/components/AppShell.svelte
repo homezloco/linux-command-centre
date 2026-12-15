@@ -9,7 +9,7 @@
     sidebarCollapsed = !sidebarCollapsed
   }
 
-  $: effectiveSidebarWidth = sidebarCollapsed ? sidebarCollapsedWidth : sidebarWidth
+  let effectiveSidebarWidth = $derived(sidebarCollapsed ? sidebarCollapsedWidth : sidebarWidth)
 </script>
 
 <div class="app-shell flex h-screen w-full overflow-hidden bg-background">
