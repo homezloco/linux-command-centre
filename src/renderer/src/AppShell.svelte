@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { onMount } from 'svelte'
   import { ChevronLeft, ChevronRight, LayoutGrid, Home, Pin, ChevronDown, ChevronRight as ChevronRightIcon, Search, X, Maximize2, Minimize, Close } from 'lucide-svelte'
   import { invoke } from '@tauri-apps/api/core'
