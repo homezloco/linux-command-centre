@@ -1,9 +1,9 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from 'lucide-svelte'
 
-  export let sidebarCollapsed = $state(false)
-  export let sidebarWidth = $state(280)
-  export let sidebarCollapsedWidth = $state(64)
+  let sidebarCollapsed = $state(false)
+  let sidebarWidth = $state(280)
+  let sidebarCollapsedWidth = $state(64)
 
   function toggleSidebar(): void {
     sidebarCollapsed = !sidebarCollapsed
