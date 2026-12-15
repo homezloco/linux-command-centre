@@ -5,7 +5,7 @@
   import { active, collapsed, pins, recents, isSidebarCollapsed, initNav, setActive, toggleCollapsed, toggleSidebarCollapsed, togglePin, navCache, badgeFor, badgeStyle } from './stores/nav'
   import { startBadgePolling, stopBadgePolling, badges } from './stores/badges'
   import { installErrorCapture } from './utils/errors'
-  import CommandPalette from './components/CommandPalette.svelte'
+  import CommandPalette from './lib/CommandPalette.svelte'
   import { toasts } from './stores/toasts'
 
   // ── Types ─────────────────────────────────────────────────────────────────────
