@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Menu } from 'lucide-svelte'
+	import { ChevronLeft, ChevronRight } from 'lucide-svelte'
 	import { isSidebarCollapsed, toggleSidebarCollapsed } from '../stores/nav'
 
 	interface Props {
@@ -9,15 +9,11 @@
 	let { showSidebarToggle = true }: Props = $props()
 
 	// Internal state for sidebar width animation
-	let sidebarWidth = $state(280)
-	let sidebarCollapsedWidth = $state(64)
+	let sidebarCollapsedWidth = 64
+	let sidebarWidth = $derived($isSidebarCollapsed ? sidebarCollapsedWidth : 280)
 
 	function toggleSidebar(): void {
 		toggleSidebarCollapsed()
-	}
-
-	$: {
-		sidebarWidth = $isSidebarCollapsed ? sidebarCollapsedWidth : 280
 	}
 </script>
 
