@@ -265,7 +265,7 @@
     setActive(id)
   }
 
-  function stateIcon(state: string) {
+  function stateIcon(state: string): ReturnType<typeof CheckCircle2> | ReturnType<typeof AlertTriangle> | ReturnType<typeof XCircle> | ReturnType<typeof Info> {
     switch (state) {
       case 'ok': return <CheckCircle2 class="h-4 w-4 text-[hsl(var(--status-ok))]" />
       case 'warn': return <AlertTriangle class="h-4 w-4 text-[hsl(var(--status-warn))]" />
@@ -284,7 +284,7 @@
     }
   }
 
-  function issueIcon(type: string) {
+  function issueIcon(type: string): ReturnType<typeof GitBranch> | ReturnType<typeof Cpu> | ReturnType<typeof Package> | ReturnType<typeof Info> {
     switch (type) {
       case 'github': return <GitBranch size={12} />
       case 'kernel': return <Cpu size={12} />
