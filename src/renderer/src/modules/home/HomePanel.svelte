@@ -51,6 +51,17 @@
   const vitalHover = 'h-full transition-colors hover:bg-[hsl(var(--hover-overlay)/var(--hover-overlay-alpha))]'
   const vitalLink = 'block min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
+  // Convert badges object to array of display strings
+  const badgeItems = $derived.by(() => {
+    const items: string[] = []
+    const b = $badges
+    if (b.pendingUpdates > 0) items.push(`${b.pendingUpdates} update${b.pendingUpdates > 1 ? 's' : ''}`)
+    if (b.securityUpdates > 0) items.push(`${b.securityUpdates} security update${b.securityUpdates > 1 ? 's' : ''}`)
+    if (b.highDisk) items.push('High disk usage')
+    if (b.vpnActive) items.push('VPN active')
+    return items
+  })
+
   let info = $state<DeviceInfo | null>(null)
   let checks = $state<HwCheck[]>([])
   let issues = $state<IssuesResult | null>(null)
@@ -299,7 +310,7 @@
 {#if visible}
   <Page>
     {#if error}
-      <Alert variant="destructive" class="mb-4" onDismiss={() => error = ''}>
+      <Alert variant="error" class="mb-4" onDismiss={() => error = ''}>
         Failed to load device info: {error}
         <Button variant="ghost" size="sm" onclick={refresh}>Retry</Button>
       </Alert>
@@ -492,7 +503,7 @@
               </div>
               {#if check.action}
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={actionRunning === check.id}
                   onclick={() => runAction(check.action!, check.id)}
@@ -560,7 +571,7 @@
       {/if}
 
       {#if actionNotice}
-        <Alert variant="default" class="mb-3">
+        <Alert variant="info" class="mb-3">
           <strong>MOK Manager password (one-time):</strong> {actionNotice}
           <Button variant="ghost" size="sm" onclick={() => actionNotice = ''}>Dismiss</Button>
         </Alert>
@@ -638,9 +649,9 @@
             <Skeleton class="h-6 w-20 rounded-full" />
           {/each}
         </div>
-      {:else if $badges.length > 0}
+      {:else if badgeItems.length > 0}
         <div class="flex flex-wrap gap-2">
-          {#each $badges as badge}
+          {#each badgeItems as badge}
             <span class="px-2 py-1 text-[11px] font-medium rounded-full bg-primary/10 text-primary">{badge}</span>
           {/each}
         </div>
