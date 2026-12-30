@@ -265,12 +265,12 @@
     setActive(id)
   }
 
-  function stateIcon(state: string): ReturnType<typeof CheckCircle2> | ReturnType<typeof AlertTriangle> | ReturnType<typeof XCircle> | ReturnType<typeof Info> {
+  function stateIcon(state: string): typeof CheckCircle2 | typeof AlertTriangle | typeof XCircle | typeof Info {
     switch (state) {
-      case 'ok': return <CheckCircle2 class="h-4 w-4 text-[hsl(var(--status-ok))]" />
-      case 'warn': return <AlertTriangle class="h-4 w-4 text-[hsl(var(--status-warn))]" />
-      case 'fail': return <XCircle class="h-4 w-4 text-[hsl(var(--status-fail))]" />
-      default: return <Info class="h-4 w-4 text-[hsl(var(--primary))]" />
+      case 'ok': return CheckCircle2
+      case 'warn': return AlertTriangle
+      case 'fail': return XCircle
+      default: return Info
     }
   }
 
@@ -284,12 +284,25 @@
     }
   }
 
-  function issueIcon(type: string): ReturnType<typeof GitBranch> | ReturnType<typeof Cpu> | ReturnType<typeof Package> | ReturnType<typeof Info> {
+  function stateIconClass(state: string): string {
+    switch (state) {
+      case 'ok': return 'h-4 w-4 text-[hsl(var(--status-ok))]'
+      case 'warn': return 'h-4 w-4 text-[hsl(var(--status-warn))]'
+      case 'fail': return 'h-4 w-4 text-[hsl(var(--status-fail))]'
+      default: return 'h-4 w-4 text-[hsl(var(--primary))]'
+    }
+  }
+
+  function issueIconClass(type: string): string {
+    return 'h-4 w-4 text-muted-foreground'
+  }
+
+  function issueIcon(type: string): typeof GitBranch | typeof Cpu | typeof Package | typeof Info {
     switch (type) {
-      case 'github': return <GitBranch size={12} />
-      case 'kernel': return <Cpu size={12} />
-      case 'package': return <Package size={12} />
-      default: return <Info size={12} />
+      case 'github': return GitBranch
+      case 'kernel': return Cpu
+      case 'package': return Package
+      default: return Info
     }
   }
 
