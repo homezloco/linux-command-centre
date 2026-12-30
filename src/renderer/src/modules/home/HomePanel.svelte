@@ -618,7 +618,7 @@
           {/each}
         </div>
       {:else if issuesError}
-        <Alert variant="destructive" class="mb-3">
+        <Alert variant="error" class="mb-3">
           Failed to load issues: {issuesError}
           <Button variant="ghost" size="sm" onclick={() => loadIssues(true)}>Retry</Button>
         </Alert>
