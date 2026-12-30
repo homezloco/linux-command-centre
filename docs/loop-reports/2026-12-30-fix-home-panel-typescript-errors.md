@@ -8,6 +8,8 @@ The `stateIcon` and `issueIcon` functions were returning JSX elements (`<Compone
 
 Additionally, the template used `class:active={...}` on a regular `<div>` which is invalid Svelte syntax — `class:directive` only works on components.
 
+A subsequent CI run revealed a duplicate `class` attribute issue: `<div class="..." class={...}>` which is invalid HTML/Svelte syntax.
+
 ## Changes Made
 
 ### 1. Fixed `stateIcon` function (lines 268-275)
@@ -31,8 +33,10 @@ Additionally, the template used `class:active={...}` on a regular `<div>` which 
 
 ### 6. Fixed template usage at line 609
 - Before: `<div class="flex-shrink-0 mt-0.5" class:active={issueStateClass(issue.state)}>{issueIcon(issue.type)}</div>`
-- After: `<div class="flex-shrink-0 mt-0.5" class={issueStateClass(issue.state)}><svelte:component this={issueIcon(issue.type)} class={issueIconClass(issue.type)} size={12} /></div>`
-  - Fixed invalid `class:active` on div → now uses `class`
+- After (first fix): `<div class="flex-shrink-0 mt-0.5" class={issueStateClass(issue.state)}><svelte:component this={issueIcon(issue.type)} class={issueIconClass(issue.type)} size={12} /></div>`
+- After (duplicate class fix): `<div class="flex-shrink-0 mt-0.5 {issueStateClass(issue.state)}"><svelte:component this={issueIcon(issue.type)} class={issueIconClass(issue.type)} size={12} /></div>`
+  - Fixed invalid `class:active` on div → now uses combined class string
+  - Fixed duplicate `class` attribute by combining static and dynamic classes
   - Uses `<svelte:component>` for dynamic component rendering
 
 ## Pattern Reference
@@ -43,5 +47,5 @@ The fix follows the pattern used in `src/renderer/src/modules/printers/PrintersP
 - Visual rendering of icons not verified — assumes `svelte:component` with `class` and `size` props works correctly with lucide-svelte icons
 
 ## Remaining
-- CI re-run needed to confirm all 51 errors are resolved
+- CI re-run needed to confirm all errors are resolved
 - If any remaining errors appear, they'll need separate fixes
