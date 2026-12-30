@@ -509,7 +509,7 @@
         <div class="space-y-2">
           {#each checks as check}
             <div class="flex items-start gap-3 p-3 rounded-lg hover:bg-accent/50 transition-colors">
-              {stateIcon(check.state)}
+              <svelte:component this={stateIcon(check.state)} class={stateIconClass(check.state)} />
               <div class="flex-1 min-w-0">
                 <p class="font-medium">{check.label}</p>
                 <p class="text-sm text-muted-foreground mt-0.5">{check.detail}</p>
@@ -606,7 +606,7 @@
         <div class="space-y-2">
           {#each issues.items as issue}
             <div class="flex items-start gap-3 p-3 rounded-lg hover:bg-accent/50 transition-colors">
-              <div class="flex-shrink-0 mt-0.5" class:active={issueStateClass(issue.state)}>{issueIcon(issue.type)}</div>
+              <div class="flex-shrink-0 mt-0.5" class={issueStateClass(issue.state)}><svelte:component this={issueIcon(issue.type)} class={issueIconClass(issue.type)} size={12} /></div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <p class="font-medium truncate">{issue.label}</p>
