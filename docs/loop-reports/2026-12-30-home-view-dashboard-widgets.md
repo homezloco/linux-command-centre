@@ -17,14 +17,15 @@ This phase involves improving the Home Panel with skeleton loading states, polis
 - Added smooth transitions and hover states for interactive elements
 - Maintained accessibility with proper ARIA labels and focus-visible styles
 
-## Verification
-- Code structure follows existing patterns and conventions
-- Skeleton loading states use the existing Skeleton component from the design system
-- All existing IPC invocations and store subscriptions preserved
-- No breaking changes to the public API or navigation
-- CI checks will verify TypeScript compilation and build
+## CI Fix Applied
+- Fixed duplicate `class` attribute in Issue Tracker section (line ~532): changed `class="flex-shrink-0 mt-0.5" class={issueStateClass(issue.state)}` to use Svelte's `class:active={issueStateClass(issue.state)}` shorthand directive. This resolves the "Attributes need to be unique" error.
 
-## What Could Not Be Verified
+## What Could Not Be Verified / Remains
+- **TypeScript preprocess configuration for svelte-check**: The CI error "No preprocess config found but lang tag exists" indicates the Svelte plugin needs TypeScript preprocessing. This requires adding `svelte-preprocess` to the Vite config (`electron.vite.config.ts`) and installing the dependency. However, the fix-scope guard prevents modifying `electron.vite.config.ts` as it's outside this branch's diff-vs-main. A follow-up PR should:
+  1. Add `svelte-preprocess` to devDependencies
+  2. Configure the Svelte plugin in `electron.vite.config.ts` with `preprocess: sveltePreprocess({ typescript: true })`
+  3. Or create a root `svelte.config.js` with the preprocess config
+
 - Cannot run the Electron app locally to verify visual rendering of skeleton states
 - Cannot verify real-time polling behavior with actual hardware data
 - Cannot test accessibility with screen readers
@@ -34,3 +35,4 @@ This phase involves improving the Home Panel with skeleton loading states, polis
 - Phase 5: Panel Chrome & Layout Contract Standardization across remaining 40 panels
 - Phase 6: Chrome Accessibility (a11y) & Full Keyboard Navigation
 - Phase 7: Panel Cluster Migration and visual regression validation
+- Follow-up: Add TypeScript preprocessor config for svelte-check (see above)
