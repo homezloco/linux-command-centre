@@ -92,13 +92,13 @@
     sys && sys.memory.total > 0 ? Math.round(sys.memory.used / sys.memory.total * 100) : null,
   )
 
-  const checksSummary = $derived(() => {
+  const checksSummary = $derived({
     const counts = { ok: 0, warn: 0, fail: 0, info: 0 }
     for (const c of checks) counts[c.state]++
     return counts
   })
 
-  const issuesSummary = $derived(() => {
+  const issuesSummary = $derived({
     if (!issues) return { open: 0, closed: 0, other: 0 }
     let open = 0, closed = 0, other = 0
     for (const i of issues.items) {
@@ -442,10 +442,10 @@
             <Zap size={11} /> Quick Actions
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('system')}>System Details</Button>
-            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('thermal')}>Thermal</Button>
-            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('network')}>Network</Button>
-            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('battery')}>Battery</Button>
+            <Button variant="secondary" size="sm" class="h-auto py-2" onclick={() => setActive('system')}>System Details</Button>
+            <Button variant="secondary" size="sm" class="h-auto py-2" onclick={() => setActive('thermal')}>Thermal</Button>
+            <Button variant="secondary" size="sm" class="h-auto py-2" onclick={() => setActive('network')}>Network</Button>
+            <Button variant="secondary" size="sm" class="h-auto py-2" onclick={() => setActive('battery')}>Battery</Button>
           </div>
         </Card>
       </div>
@@ -558,7 +558,7 @@
                 </div>
                 {#if check.action}
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     disabled={actionRunning === check.id}
                     onclick={() => runAction(check.action!, check.id)}
@@ -630,7 +630,7 @@
       {#if issuesLoading}
         <Skeleton class="h-24 w-full" />
       {:else if issuesError}
-        <Alert message={issuesError} variant="destructive" />
+        <Alert message={issuesError} variant="error" />
       {:else if issues?.items.length}
         <Card>
           <div class="space-y-1 p-3 max-h-[300px] overflow-y-auto">
