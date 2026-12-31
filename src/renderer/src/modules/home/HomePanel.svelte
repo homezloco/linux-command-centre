@@ -9,6 +9,7 @@
     RefreshCw, CheckCircle2, AlertTriangle, XCircle, Info,
     GitBranch, Package, Cpu, Plus, ExternalLink, X,
     MemoryStick, Thermometer, Network, ArrowDown, ArrowUp,
+    Shield, HardDrive, Wifi, Zap, Monitor,
   } from 'lucide-svelte'
 
   let { visible = true }: { visible?: boolean } = $props()
@@ -91,6 +92,23 @@
     sys && sys.memory.total > 0 ? Math.round(sys.memory.used / sys.memory.total * 100) : null,
   )
 
+  const checksSummary = $derived(() => {
+    const counts = { ok: 0, warn: 0, fail: 0, info: 0 }
+    for (const c of checks) counts[c.state]++
+    return counts
+  })
+
+  const issuesSummary = $derived(() => {
+    if (!issues) return { open: 0, closed: 0, other: 0 }
+    let open = 0, closed = 0, other = 0
+    for (const i of issues.items) {
+      if (i.state === 'open') open++
+      else if (i.state === 'closed') closed++
+      else other++
+    }
+    return { open, closed, other }
+  })
+
   async function loadDevice() {
     error = ''
     try {
@@ -169,9 +187,6 @@
         await invoke('device:loadMsiEc')
         await loadDevice()
       } else if (action === 'enroll-mok') {
-        // The result carries the one-time MOK Manager password — show it,
-        // don't just reload (the check stays 'fail' until the user reboots
-        // and confirms the enrollment anyway).
         actionNotice = await invoke<string>('device:enrollMok')
         await loadDevice()
       }
@@ -234,7 +249,7 @@
     if (data.length < 2) return ''
     return data.map((v, i) => {
       const x = (i / (data.length - 1)) * SPARK_W
-      const y = SPARK_H - (Math.max(0, Math.min(100, v)) / 100) * SPARK_H
+      const y = SPARK_H - (v / 100) * SPARK_H
       return `${x.toFixed(1)},${y.toFixed(1)}`
     }).join(' ')
   }
@@ -243,22 +258,33 @@
     if (data.length < 2) return ''
     const pts = data.map((v, i) => {
       const x = (i / (data.length - 1)) * SPARK_W
-      const y = SPARK_H - (Math.max(0, Math.min(100, v)) / 100) * SPARK_H
+      const y = SPARK_H - (v / 100) * SPARK_H
       return `${x.toFixed(1)},${y.toFixed(1)}`
     })
-    return `M0,${SPARK_H} L${pts.join(' L')} L${SPARK_W},${SPARK_H} Z`
+    return `M${pts[0]} L${pts.slice(1).join(' L')} L${SPARK_W},${SPARK_H} L0,${SPARK_H} Z`
   }
 
-  function onVitalClick(e: MouseEvent, id: string) {
-    e.preventDefault()
-    setActive(id)
+  function stateBadgeClass(state: HwCheck['state']) {
+    const base = 'text-[10px] font-medium px-1.5 py-0.5 rounded-full'
+    if (state === 'ok') return `${base} bg-status-ok/10 text-status-ok`
+    if (state === 'warn') return `${base} bg-status-warn/10 text-status-warn`
+    if (state === 'fail') return `${base} bg-status-fail/10 text-status-fail`
+    return `${base} bg-secondary text-muted-foreground`
   }
 
-  function checkIconClass(state: HwCheck['state']): string {
+  function issueStateColor(state: IssueItem['state']) {
     if (state === 'ok') return 'text-status-ok'
+    if (state === 'open') return 'text-status-warn'
+    if (state === 'closed') return 'text-status-ok'
     if (state === 'warn') return 'text-status-warn'
     if (state === 'fail') return 'text-status-fail'
+    if (state === 'error') return 'text-status-fail'
     return 'text-primary'
+  }
+
+  function onVitalClick(e: MouseEvent, panel: string) {
+    e.preventDefault()
+    setActive(panel)
   }
 
   onMount(() => {
@@ -309,7 +335,7 @@
       <Card class="p-5">
         <div class="flex items-start gap-4">
           <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold
-                      {info.isHuawei ? 'bg-red-500/10 text-red-400' : info.isMsi ? 'bg-blue-500/10 text-blue-400' : 'bg-secondary text-muted-foreground'}">
+                    {info.isHuawei ? 'bg-red-500/10 text-red-400' : info.isMsi ? 'bg-blue-500/10 text-blue-400' : 'bg-secondary text-muted-foreground'}">
             {info.vendor.slice(0, 2).toUpperCase()}
           </div>
           <div class="flex-1 min-w-0 space-y-1">
@@ -335,6 +361,94 @@
           </div>
         </div>
       </Card>
+    {/if}
+
+    {#if info}
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card class="p-4">
+          <div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <Cpu size={11} /> System Health
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <p class="text-xl font-semibold tabular-nums {sparkColor(sys?.cpu.usage ?? 0)}">{sys ? `${sys.cpu.usage}%` : '—'}</p>
+              <p class="text-[10px] text-muted-foreground">CPU</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums {memPct != null ? (memPct >= 90 ? 'text-status-fail' : memPct >= 70 ? 'text-status-warn' : '') : ''}">{memPct != null ? `${memPct}%` : '—'}</p>
+              <p class="text-[10px] text-muted-foreground">Memory</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums {hottest && hottest.celsius >= 80 ? 'text-status-fail' : hottest && hottest.celsius >= 65 ? 'text-status-warn' : ''}">{hottest ? `${Math.round(hottest.celsius)}°C` : '—'}</p>
+              <p class="text-[10px] text-muted-foreground">Temp</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums {defaultIface?.state === 'up' ? 'text-status-ok' : 'text-status-fail'}">{defaultIface?.state === 'up' ? '●' : '○'}</p>
+              <p class="text-[10px] text-muted-foreground">Network</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card class="p-4">
+          <div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <Shield size={11} /> Hardware Checks
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-status-ok">{checksSummary.ok}</p>
+              <p class="text-[10px] text-muted-foreground">OK</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-status-warn">{checksSummary.warn}</p>
+              <p class="text-[10px] text-muted-foreground">Warn</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-status-fail">{checksSummary.fail}</p>
+              <p class="text-[10px] text-muted-foreground">Fail</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-muted-foreground">{checksSummary.info}</p>
+              <p class="text-[10px] text-muted-foreground">Info</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card class="p-4">
+          <div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <GitBranch size={11} /> Known Issues
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-status-warn">{issuesSummary.open}</p>
+              <p class="text-[10px] text-muted-foreground">Open</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-status-ok">{issuesSummary.closed}</p>
+              <p class="text-[10px] text-muted-foreground">Closed</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums text-muted-foreground">{issuesSummary.other}</p>
+              <p class="text-[10px] text-muted-foreground">Other</p>
+            </div>
+            <div>
+              <p class="text-xl font-semibold tabular-nums">{issues?.items.length ?? 0}</p>
+              <p class="text-[10px] text-muted-foreground">Total</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card class="p-4">
+          <div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <Zap size={11} /> Quick Actions
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('system')}>System Details</Button>
+            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('thermal')}>Thermal</Button>
+            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('network')}>Network</Button>
+            <Button variant="outline" size="sm" class="h-auto py-2" onclick={() => setActive('battery')}>Battery</Button>
+          </div>
+        </Card>
+      </div>
     {/if}
 
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -382,19 +496,11 @@
         <a href="#thermal" class={vitalLink} onclick={(e) => onVitalClick(e, 'thermal')}>
           <Card class={vitalHover}>
             <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Thermometer size={12} /> Temp
+              <Thermometer size={12} /> Thermal
             </div>
-            {#if hottest}
-              <p class="text-xl font-semibold tabular-nums mt-1 {tempColor(hottest.celsius)}">
-                {hottest.celsius.toFixed(0)}°C
-              </p>
-              {#if thermal?.throttling?.throttled}
-                <p class="text-[11px] font-medium text-status-warn truncate mt-0.5">Throttling</p>
-              {:else}
-                <p class="text-[11px] text-muted-foreground truncate mt-0.5">{hottest.label}</p>
-              {/if}
-            {:else}
-              <p class="text-xl font-semibold mt-1">—</p>
+            <p class="text-xl font-semibold tabular-nums mt-1">{hottest ? `${Math.round(hottest.celsius)}°C` : '—'}</p>
+            {#if thermal?.throttling?.throttled}
+              <span class="text-[10px] text-status-fail flex items-center gap-1 mt-1"><AlertTriangle size={10} /> Throttling</span>
             {/if}
           </Card>
         </a>
@@ -402,110 +508,67 @@
         <a href="#network" class={vitalLink} onclick={(e) => onVitalClick(e, 'network')}>
           <Card class={vitalHover}>
             <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Network size={12} /> {defaultIface?.name ?? 'Net'}
+              <Wifi size={12} /> Network
             </div>
-            {#if defaultIface && ifaceSpeed}
-              <div class="mt-1 space-y-0.5 text-[13px] font-medium tabular-nums">
-                <p class="flex items-center gap-1 text-status-ok">
-                  <ArrowDown size={12} /> {fmtSpeed(ifaceSpeed.rxBps)}
-                </p>
-                <p class="flex items-center gap-1 text-primary">
-                  <ArrowUp size={12} /> {fmtSpeed(ifaceSpeed.txBps)}
-                </p>
-              </div>
-            {:else if defaultIface}
-              <p class="text-xl font-semibold mt-1">—</p>
-              {#if defaultIface.ipv4}
-                <p class="text-[11px] text-muted-foreground truncate mt-0.5">{defaultIface.ipv4}</p>
-              {/if}
-            {:else}
-              <p class="text-xl font-semibold mt-1">—</p>
+            <p class="text-xl font-semibold tabular-nums mt-1">{defaultIface?.name ?? '—'}</p>
+            {#if ifaceSpeed}
+              <p class="text-[10px] text-muted-foreground flex items-center gap-1 mt-1">
+                <ArrowDown size={9} /> {fmtSpeed(ifaceSpeed.rxBps)}<span class="mx-1">/</span><ArrowUp size={9} /> {fmtSpeed(ifaceSpeed.txBps)}
+              </p>
             {/if}
           </Card>
         </a>
 
-        <a href="#updates" class="{vitalLink} col-span-2 lg:col-span-1" onclick={(e) => onVitalClick(e, 'updates')}>
+        <a href="#battery" class={vitalLink} onclick={(e) => onVitalClick(e, 'battery')}>
           <Card class={vitalHover}>
             <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <RefreshCw size={12} /> Updates
+              <HardDrive size={12} /> Storage
             </div>
-            <p class="text-xl font-semibold tabular-nums mt-1">{$badgesReady ? $badges.pendingUpdates : '—'}</p>
-            {#if $badgesReady}
-              <p class="text-[11px] text-muted-foreground mt-0.5">
-                {$badges.pendingUpdates === 0
-                  ? 'up to date'
-                  : $badges.pendingUpdates === 1
-                    ? 'package available'
-                    : 'packages available'}
-              </p>
-            {/if}
+            <p class="text-xl font-semibold tabular-nums mt-1">—</p>
+            <p class="text-[10px] text-muted-foreground mt-1">Not implemented</p>
           </Card>
         </a>
       {/if}
     </div>
 
-    {#if loading}
+    {#if checks.length}
       <div class="space-y-2">
-        <Skeleton class="h-3 w-36" />
-        <Card padding="none">
-          {#each [0, 1, 2, 3] as i (i)}
-            <div class="flex items-center gap-3 px-4 py-2.5 border-b border-border/60 last:border-0">
-              <Skeleton class="size-3.5 rounded-full shrink-0" />
-              <div class="flex-1 space-y-1.5">
-                <Skeleton class="h-3 w-40" />
-                <Skeleton class="h-2.5 w-64 max-w-full" />
-              </div>
-            </div>
-          {/each}
-        </Card>
-      </div>
-    {:else if checks.length > 0}
-      <div class="space-y-2">
-        {#if actionNotice}
-          <Card class="border-yellow-500/30 bg-yellow-500/10">
-            <div class="flex items-start gap-3">
-              <AlertTriangle size={15} class="text-yellow-400 shrink-0 mt-0.5" />
-              <div class="flex-1 min-w-0">
-                <p class="text-xs font-medium text-yellow-300 mb-1">Action required</p>
-                <p class="text-xs text-muted-foreground whitespace-pre-line leading-relaxed">{actionNotice}</p>
-              </div>
-              <Button variant="icon" size="sm" aria-label="Dismiss" onclick={() => actionNotice = ''}>
-                <X size={12} />
-              </Button>
-            </div>
-          </Card>
-        {/if}
-        <p class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground px-0.5">Hardware Status</p>
-        <Card padding="none" class="divide-y divide-border/60">
-          {#each checks as check (check.id)}
-            <div class="flex items-center gap-3 px-4 py-2.5">
-              <div class="shrink-0">
-                {#if check.state === 'ok'}
-                  <CheckCircle2 size={14} class={checkIconClass(check.state)} />
-                {:else if check.state === 'warn'}
-                  <AlertTriangle size={14} class={checkIconClass(check.state)} />
-                {:else if check.state === 'fail'}
-                  <XCircle size={14} class={checkIconClass(check.state)} />
-                {:else}
-                  <Info size={14} class={checkIconClass(check.state)} />
+        <div class="flex items-center justify-between px-0.5">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Hardware Checks</p>
+          <Button
+            variant="icon"
+            size="sm"
+            aria-label="Refresh hardware checks"
+            disabled={refreshing}
+            onclick={() => loadDevice()}
+          >
+            <RefreshCw size={12} class={refreshing ? 'animate-spin' : ''} />
+          </Button>
+        </div>
+        <Card>
+          <div class="space-y-1 p-3">
+            {#each checks as check}
+              <div class="flex items-center justify-between gap-3 px-2 py-2 rounded-lg hover:bg-accent transition-colors">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <span class={stateBadgeClass(check.state)}>{check.state.toUpperCase()}</span>
+                  <div class="min-w-0">
+                    <p class="text-[13px] font-medium truncate">{check.label}</p>
+                    <p class="text-xs text-muted-foreground truncate">{check.detail}</p>
+                  </div>
+                </div>
+                {#if check.action}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={actionRunning === check.id}
+                    onclick={() => runAction(check.action!, check.id)}
+                  >
+                    {actionRunning === check.id ? '…' : 'Fix'}
+                  </Button>
                 {/if}
               </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-xs font-medium font-mono leading-tight">{check.label}</p>
-                <p class="text-[11px] text-muted-foreground leading-snug mt-0.5">{check.detail}</p>
-              </div>
-              {#if check.action}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={actionRunning === check.id}
-                  onclick={() => runAction(check.action!, check.id)}
-                >
-                  {actionRunning === check.id ? '…' : 'Fix'}
-                </Button>
-              {/if}
-            </div>
-          {/each}
+            {/each}
+          </div>
         </Card>
       </div>
     {/if}
@@ -529,133 +592,96 @@
           <Button
             variant="secondary"
             size="sm"
-            aria-label="Add issue"
-            onclick={() => { showAddForm = !showAddForm; addError = '' }}
+            onclick={() => { showAddForm = true }}
           >
-            <Plus size={11} />
-            Add
+            Add Issue
           </Button>
         </div>
       </div>
 
-      {#if issuesError}
-        <Alert message={issuesError} />
-      {/if}
-
       {#if showAddForm}
-        <Card class="space-y-3">
-          <p class="text-xs font-medium">Track a GitHub issue</p>
-          {#if addError}<Alert message={addError} />{/if}
-          <div class="space-y-2">
+        <Card class="p-4 space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs font-medium">GitHub Issue URL</label>
             <input
-              bind:value={addUrl}
+              type="text"
+              class="w-full px-3 py-2 text-[13px] bg-input border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
               placeholder="https://github.com/owner/repo/issues/123"
-              class="w-full px-3 py-1.5 rounded-md border border-border bg-secondary/50 text-xs font-mono focus:outline-none"
+              bind:value={addUrl}
             />
+            {#if addError}<p class="text-xs text-status-fail">{addError}</p>{/if}
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium">Label (optional)</label>
             <input
+              type="text"
+              class="w-full px-3 py-2 text-[13px] bg-input border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+              placeholder="e.g. wifi-firmware"
               bind:value={addLabel}
-              placeholder="Label (optional)"
-              class="w-full px-3 py-1.5 rounded-md border border-border bg-secondary/50 text-xs focus:outline-none"
             />
           </div>
-          <div class="flex gap-2 justify-end">
-            <Button variant="secondary" size="sm" onclick={() => { showAddForm = false; addError = '' }}>
-              Cancel
-            </Button>
-            <Button variant="primary" size="sm" disabled={adding || !addUrl.trim()} onclick={addIssue}>
-              {adding ? 'Adding…' : 'Track'}
-            </Button>
+          <div class="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onclick={() => { showAddForm = false; addUrl = ''; addLabel = '' }}>Cancel</Button>
+            <Button size="sm" disabled={adding} onclick={addIssue}>{adding ? 'Adding…' : 'Add'}</Button>
           </div>
         </Card>
       {/if}
 
-      {#if issuesLoading && !issues}
-        <Card padding="none">
-          {#each [0, 1] as i (i)}
-            <div class="flex items-start gap-3 px-4 py-3 border-b border-border/60 last:border-0">
-              <Skeleton class="size-3.5 rounded-full shrink-0 mt-0.5" />
-              <div class="flex-1 space-y-1.5">
-                <Skeleton class="h-3 w-48" />
-                <Skeleton class="h-2.5 w-72 max-w-full" />
-              </div>
-            </div>
-          {/each}
-        </Card>
-      {:else if issues && issues.items.length > 0}
-        <Card padding="none" class="divide-y divide-border/60">
-          {#each issues.items as item (item.id)}
-            {@const isUser = issues.userIssues.some((u) => u.ref === item.id)}
-            <div class="flex items-start gap-3 px-4 py-3">
-              <div class="shrink-0 mt-0.5">
-                {#if item.type === 'github'}
-                  <GitBranch size={13} class="text-muted-foreground" />
-                {:else if item.type === 'package'}
-                  <Package size={13} class="text-muted-foreground" />
-                {:else if item.type === 'kernel'}
-                  <Cpu size={13} class="text-muted-foreground" />
-                {:else}
-                  <Info size={13} class="text-muted-foreground" />
-                {/if}
-              </div>
-              <div class="flex-1 min-w-0 space-y-0.5">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <p class="text-xs font-medium leading-tight">{item.label}</p>
-                  {#if item.state === 'ok' || item.state === 'closed'}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-status-ok/10 text-status-ok">
-                      {item.state === 'closed' ? 'Closed' : 'OK'}
-                    </span>
-                  {:else if item.state === 'open'}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-orange-500/10 text-orange-400">Open</span>
-                  {:else if item.state === 'warn'}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-status-warn/10 text-status-warn">Warn</span>
-                  {:else if item.state === 'fail'}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-status-fail/10 text-status-fail">Fail</span>
-                  {:else if item.state === 'error'}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-secondary text-muted-foreground">Error</span>
-                  {:else}
-                    <span class="text-[11px] font-medium px-1.5 py-px rounded-full bg-secondary text-muted-foreground">Unknown</span>
-                  {/if}
+      {#if issuesLoading}
+        <Skeleton class="h-24 w-full" />
+      {:else if issuesError}
+        <Alert message={issuesError} variant="destructive" />
+      {:else if issues?.items.length}
+        <Card>
+          <div class="space-y-1 p-3 max-h-[300px] overflow-y-auto">
+            {#each issues.items as issue}
+              <div class="flex items-start gap-3 px-2 py-2 rounded-lg hover:bg-accent transition-colors">
+                <div class="flex items-center gap-2 shrink-0">
+                  {#if issue.type === 'github'}<GitBranch size={14} class={issueStateColor(issue.state)} />
+                  {:else if issue.type === 'kernel'}<Cpu size={14} class={issueStateColor(issue.state)} />
+                  {:else if issue.type === 'package'}<Package size={14} class={issueStateColor(issue.state)} />
+                  {:else}<Info size={14} class={issueStateColor(issue.state)} />{/if}
                 </div>
-                <p class="text-[11px] text-muted-foreground leading-snug">{item.detail}</p>
-                <div class="flex items-center gap-3 mt-1">
-                  {#if item.url}
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary transition-colors"
-                    >
-                      <ExternalLink size={10} />
-                      {item.id}
-                    </a>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[13px] font-medium truncate">{issue.label}</p>
+                  <p class="text-xs text-muted-foreground truncate">{issue.detail}</p>
+                  <div class="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-medium uppercase
+                              {issue.state === 'open' ? 'bg-status-warn/10 text-status-warn' :
+                               issue.state === 'closed' ? 'bg-status-ok/10 text-status-ok' :
+                               'bg-secondary text-muted-foreground'}">{issue.state}</span>
+                    {#if issue.updatedAt}<span>{fmtUpdated(issue.updatedAt)}</span>{/if}
+                    {#if issue.comments !== undefined}<span>{issue.comments} comments</span>{/if}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  {#if issue.url}
+                    <a href={issue.url} target="_blank" rel="noopener" class="text-[11px] text-muted-foreground hover:text-foreground"><ExternalLink size={12} /></a>
                   {/if}
-                  {#if item.updatedAt}
-                    <span class="text-[11px] text-muted-foreground">updated {fmtUpdated(item.updatedAt)}</span>
-                  {/if}
-                  {#if item.comments !== undefined}
-                    <span class="text-[11px] text-muted-foreground">{item.comments} comments</span>
-                  {/if}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Remove issue"
+                    onclick={() => removeIssue(issue.id)}
+                  >
+                    <X size={12} />
+                  </Button>
                 </div>
               </div>
-              {#if isUser}
-                <button
-                  type="button"
-                  onclick={() => removeIssue(item.id)}
-                  aria-label="Remove {item.label}"
-                  class="shrink-0 p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                >
-                  <X size={12} />
-                </button>
-              {/if}
-            </div>
-          {/each}
+            {/each}
+          </div>
         </Card>
-      {:else if issues}
-        <Card class="p-6 text-center space-y-1">
-          <p class="text-[13px] text-muted-foreground">No issues tracked</p>
-          <p class="text-xs text-muted-foreground">Add a GitHub issue URL to monitor its status</p>
+      {:else if !issuesLoading && !issuesError}
+        <Card class="p-6 text-center">
+          <Package class="mx-auto text-muted-foreground/50" size={32} />
+          <p class="text-sm text-muted-foreground mt-2">No tracked issues</p>
+          <Button variant="secondary" size="sm" class="mt-3" onclick={() => { showAddForm = true }}>Add your first issue</Button>
         </Card>
       {/if}
     </div>
+
+    {#if actionNotice}
+      <Alert variant="info" message={actionNotice} />
+    {/if}
   </div>
 </Page>
