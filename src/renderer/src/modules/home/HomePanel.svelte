@@ -92,13 +92,13 @@
     sys && sys.memory.total > 0 ? Math.round(sys.memory.used / sys.memory.total * 100) : null,
   )
 
-  const checksSummary = $derived({
+  const checksSummary = $derived.by(() => {
     const counts = { ok: 0, warn: 0, fail: 0, info: 0 }
     for (const c of checks) counts[c.state]++
     return counts
   })
 
-  const issuesSummary = $derived({
+  const issuesSummary = $derived.by(() => {
     if (!issues) return { open: 0, closed: 0, other: 0 }
     let open = 0, closed = 0, other = 0
     for (const i of issues.items) {
