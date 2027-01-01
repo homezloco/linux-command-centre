@@ -8,7 +8,7 @@
            Printer, ShieldCheck, Bell, Globe, AppWindow,
            Languages, Accessibility, FileText, Camera, KeyRound, CalendarClock,
            Globe2, FolderOpen, Gauge, Layers, Timer, Home, Pin,
-           ChevronDown, ChevronLeft, ChevronRight, Radar } from 'lucide-svelte'
+           ChevronDown, ArrowLeft, ChevronRight, Radar } from 'lucide-svelte'
   import BatteryPanel    from './modules/battery/BatteryPanel.svelte'
   import ThermalPanel    from './modules/thermal/ThermalPanel.svelte'
   import WifiPanel       from './modules/wifi/WifiPanel.svelte'
@@ -289,7 +289,7 @@
         {#if $isSidebarCollapsed}
           <ChevronRight size={14} class="shrink-0" />
         {:else}
-          <ChevronLeft size={14} class="shrink-0" />
+          <ArrowLeft size={14} class="shrink-0" />
         {/if}
       </button>
     </div>
