@@ -8,7 +8,7 @@
            Printer, ShieldCheck, Bell, Globe, AppWindow,
            Languages, Accessibility, FileText, Camera, KeyRound, CalendarClock,
            Globe2, FolderOpen, Gauge, Layers, Timer, Home, Pin,
-           ChevronDown, ChevronRight, Radar } from 'lucide-svelte'
+           ChevronDown, ChevronLeft, ChevronRight, Radar } from 'lucide-svelte'
   import BatteryPanel    from './modules/battery/BatteryPanel.svelte'
   import ThermalPanel    from './modules/thermal/ThermalPanel.svelte'
   import WifiPanel       from './modules/wifi/WifiPanel.svelte'
@@ -268,7 +268,8 @@
   <!-- Sidebar -->
   <aside
     class="flex flex-col border-r border-border shrink-0 transition-all duration-200 ease-in-out"
-    style="background: hsl(var(--sidebar-bg));">
+    style="background: hsl(var(--sidebar-bg));
+    width: ${$isSidebarCollapsed ? '48px' : '208px'};"">
     <div class="sidebar-brand drag-region flex items-center gap-2.5 pr-4 h-11 border-b border-border shrink-0">
       <Shield size={13} class="text-primary/70 no-drag shrink-0" />
       {#if !$isSidebarCollapsed}
